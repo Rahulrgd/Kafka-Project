@@ -77,3 +77,7 @@ public class EndUserService {
     }
 }
 ```
+
+## License
+
+MIT, see [LICENSE](LICENSE).
