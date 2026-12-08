@@ -7,9 +7,12 @@ import org.springframework.kafka.config.TopicBuilder;
 
 @Configuration
 public class KafkaConfig {
-    
+
     @Bean
-    public NewTopic newTopic(){
-        return TopicBuilder.name(AppConstants.LOCATION_TOPIC_NAME).build();
+    public NewTopic locationTopic() {
+        return TopicBuilder.name(AppConstants.LOCATION_TOPIC_NAME)
+                .partitions(AppConstants.LOCATION_TOPIC_PARTITIONS)
+                .replicas(1) // single broker in docker-compose; use 3 on a real cluster
+                .build();
     }
 }

@@ -1,37 +1,17 @@
-# Kafka Project - Consumer with Spring Boot
+# end-user (consumer)
 
-This project demonstrates how to create a Kafka consumer using Spring Boot. It listens to messages from the Kafka topic named `AppConstants.LOCATION_UPDATE_TOPIC`.
+Consumes `location-update-topic` and serves the latest position of each rider.
 
-## Dependencies
+- `GET /riders/{riderId}/location` returns the newest known position, or 404.
+- `LocationListener` runs 3 consumer threads in group `group-1`, one per partition. A second instance joins the
+  group and Kafka rebalances; with 3 partitions, at most 3 consumers in the group get work.
+- `LocationStore` keeps a position only if it is newer than the stored one, so a late event or a replay never
+  moves a rider backwards.
+- Errors (`KafkaErrorHandlingConfig`):
+  - invalid data (`InvalidLocationException`) and records that are not valid JSON (`ErrorHandlingDeserializer`)
+    are **not retried** and go straight to `location-update-topic.DLT`;
+  - any other error is retried twice, one second apart, then sent to the DLT;
+  - DLT records keep the original key and bytes, plus headers with the exception, topic, partition and offset.
 
-- Kafka
-- Web (Spring Web)
-
-## Configuration
-
-In your `application.properties` or `application.yml`, configure the Kafka consumer properties:
-
-```properties
-server.port=8081
-spring.kafka.consumer.bootstrap-servers=localhost:9092
-spring.kafka.consumer.group-id=group-1
-spring.kafka.consumer.auto-offset-reset=earliest
-spring.kafka.consumer.key-deserializer=org.apache.kafka.common.serialization.StringDeserializer
-spring.kafka.consumer.value-deserializer=org.apache.kafka.common.serialization.StringDeserializer
-```
-
-## Kafka Listener
-
-Create a configuration class with a Kafka listener method:
-
-```java
-@Configuration
-public class KafkaConfig {
-
-    @KafkaListener(topics = AppConstants.LOCATION_UPDATE_TOPIC, groupId = AppConstants.GROUP_ID)
-    public void updateLocation(String value) {
-        System.out.println("Received message: " + value);
-        // Add your custom logic here
-    }
-}
-```
+Broker address: `KAFKA_BOOTSTRAP_SERVERS` (default `localhost:9092`). See the [main readme](../readme.md) to run
+everything.

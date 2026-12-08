@@ -1,50 +1,14 @@
-# Kafka Project - Producer with Spring Boot
+# delivery-boy (producer)
 
-This project demonstrates how to create a Kafka producer using Spring Boot. It publishes messages to a Kafka topic named `AppConstants.LOCATION_TOPIC_NAME`.
+Accepts a rider's position over REST and publishes it to `location-update-topic`.
 
-## Dependencies
+- `POST /location/update` with `{"riderId": "...", "latitude": ..., "longitude": ...}`; coordinates are validated
+  (400 if out of range).
+- The event (`LocationUpdate`: rider id, latitude, longitude, `recordedAt`) is sent as JSON with the **rider id as
+  the key**, so all updates of one rider go to the same partition.
+- The topic is created on startup with 3 partitions (`KafkaConfig`).
+- `acks=all` and the idempotent producer: the response (`202`, with partition and offset) is sent only after the
+  broker has stored the event, and a retried send cannot create a duplicate.
 
-- Kafka
-- Web (Spring Web)
-
-## Configuration
-
-In your `application.properties` or `application.yml`, configure the Kafka producer properties:
-
-```properties
-spring.kafka.producer.bootstrap-servers=localhost:9092
-spring.kafka.producer.key-serializer=org.apache.kafka.common.serialization.StringSerializer
-spring.kafka.producer.value-serializer=org.apache.kafka.common.serialization.StringSerializer
-```
-
-## Creating a Kafka Topic
-
-To create the Kafka topic, use the following method in your configuration class:
-
-```java
-@Bean
-public NewTopic newTopic() {
-    return TopicBuilder.name(AppConstants.LOCATION_TOPIC_NAME).build();
-}
-```
-
-## Kafka Service
-
-The `KafkaService` class sends messages to the Kafka topic:
-
-```java
-@Service
-public class KafkaService {
-
-    @Autowired
-    private KafkaTemplate<String, String> kafkaTemplate;
-
-    private Logger logger = LoggerFactory.getLogger(KafkaService.class);
-
-    public boolean updateLocation(String location) {
-        this.kafkaTemplate.send(AppConstants.LOCATION_TOPIC_NAME, location);
-        logger.info("Message produced: " + location);
-        return true;
-    }
-}
-```
+Broker address: `KAFKA_BOOTSTRAP_SERVERS` (default `localhost:9092`). See the [main readme](../readme.md) to run
+everything.
